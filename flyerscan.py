@@ -217,6 +217,11 @@ class StoreDeals:
     total_items: int
 
 
+def missing_stores(cfg: Config, results: list[StoreDeals]) -> list[str]:
+    """Configured store names with no live flyer this run."""
+    return [w for w in cfg.stores if not any(w.lower() in r.merchant.lower() for r in results)]
+
+
 def scan(cfg: Config, source) -> list[StoreDeals]:
     now = datetime.now(timezone.utc)
     flyers = [f for f in source.flyers(cfg.postal_code) if is_current(f, now)]
@@ -298,6 +303,9 @@ def send_results(cfg: Config, results: list[StoreDeals]):
         return
     hit_count = sum(len(r.watch_hits) for r in results)
     summary = f"{len(results)} stores" + (f", {hit_count} items from your list on sale" if cfg.watchlist else "")
+    missing = missing_stores(cfg, results)
+    if missing:
+        summary += "\nNo live flyer found for: " + ", ".join(missing)
     ntfy_publish(cfg, SUMMARY_TITLE, summary)
     for r in results:
         ntfy_publish(cfg, r.merchant, format_store(r), tags="shopping_cart")
@@ -400,6 +408,9 @@ def main():
         results = scan(cfg, source())
         for r in results:
             print(f"\n=== {r.merchant} ===\n{format_store(r)}")
+        missing = missing_stores(cfg, results)
+        if missing:
+            print("\nNo live flyer found for: " + ", ".join(missing))
         if not results:
             print("No current flyers matched. Run `flyerscan.py stores` to see store names.")
         if args.send:

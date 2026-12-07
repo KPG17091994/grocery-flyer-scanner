@@ -6,7 +6,12 @@ locale = "en"                    # "en" works for US and Canada; "fr" for French
 # Store names to include. A store matches if its Flipp name contains the text,
 # so "Kroger" matches "Kroger" and "Kroger Marketplace". Run `flyerscan.py stores` to see names.
 # Leave empty to include every flyer in Flipp's grocery category.
-stores = ["No Frills", "FreshCo", "Food Basics", "Metro", "Loblaws"]   # GUESS: main grocers near M6J
+stores = [
+  "No Frills", "FreshCo", "Food Basics", "Metro", "Loblaws",   # GUESS: main grocers near M6J
+  "Farm Boy",      # Front & Bathurst
+  "Fiesta Farms",  # independent grocer on Christie St
+  "Rowe Farms",    # butcher/grocer chain, included if Flipp carries its flyer
+]
 watchlist = []                   # optional, e.g. ["chicken", "coffee", "eggs"]; shown first
 max_deals_per_store = 12         # top deals per store in each notification
 only_watchlist = false           # true: only send items that match the watchlist
