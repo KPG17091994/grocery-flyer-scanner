@@ -54,6 +54,7 @@ class Config:
     ntfy_priority: str = "default"
     request_topic: str = ""
     request_keyword: str = ""
+    shops: list[dict] = field(default_factory=list)
 
 
 def load_config(path: Path) -> Config:
@@ -86,6 +87,7 @@ def load_config(path: Path) -> Config:
         # one topic can carry both: only a message that is exactly the keyword triggers a scan
         request_topic=listen.get("request_topic") or ntfy.get("topic", ""),
         request_keyword=listen.get("keyword", "summary").lower().strip(),
+        shops=list(raw.get("shops", [])),
     )
 
 
@@ -140,6 +142,66 @@ class FixtureSource:
     def items(self, flyer_id) -> list[dict]:
         p = self.folder / f"items_{flyer_id}.json"
         return json.loads(p.read_text()) if p.exists() else []
+
+
+# ---------------------------------------------------------------- Shopify shops
+
+def shopify_products(base: str, collection: str = "", max_pages: int = 8, fixtures: Path | None = None) -> list[dict]:
+    """All products from a Shopify store's public products.json (paged, 250 per page)."""
+    if fixtures:
+        p = fixtures / f"shopify_{urllib.parse.urlparse(base).netloc}.json"
+        return json.loads(p.read_text())["products"] if p.exists() else []
+    path = f"/collections/{collection}/products.json" if collection else "/products.json"
+    out = []
+    for page in range(1, max_pages + 1):
+        data = http_json(f"{base.rstrip('/')}{path}?limit=250&page={page}")
+        batch = data.get("products", []) if isinstance(data, dict) else []
+        out += batch
+        if len(batch) < 250:
+            break
+    return out
+
+
+def shopify_sales(products: list[dict]) -> list[tuple[str, str, float]]:
+    """(name, price text, discount fraction) for in-stock variants priced below compare_at_price."""
+    deals = []
+    for prod in products:
+        best = None
+        for v in prod.get("variants", []):
+            try:
+                price, was = float(v.get("price") or 0), float(v.get("compare_at_price") or 0)
+            except (TypeError, ValueError):
+                continue
+            if was > price > 0 and v.get("available", True):
+                off = 1 - price / was
+                if best is None or off > best[2]:
+                    vt = v.get("title") or ""
+                    name = prod.get("title", "") + ("" if vt in ("", "Default Title") else f" ({vt})")
+                    best = (re.sub(r"\s+", " ", name.strip()), f"${price:.2f}, was ${was:.2f} ({off:.0%} off)", off)
+        if best:
+            deals.append(best)
+    return sorted(deals, key=lambda d: d[2], reverse=True)
+
+
+def scan_shops(cfg: Config, fixtures: Path | None) -> list["StoreDeals"]:
+    results = []
+    for shop in cfg.shops:
+        name, url = shop.get("name") or shop.get("url"), shop.get("url")
+        if not url:
+            continue
+        try:
+            deals = shopify_sales(shopify_products(url, shop.get("collection", ""), fixtures=fixtures))
+        except Exception as e:
+            print(f"{name}: could not read shop ({e})", file=sys.stderr)
+            continue
+        if not deals:
+            continue
+        hits = [(n, p) for n, p, _ in deals if any(w in n.lower() for w in cfg.watchlist)]
+        top = [] if cfg.only_watchlist else [
+            (n, p) for n, p, _ in deals if not any(w in n.lower() for w in cfg.watchlist)
+        ][: cfg.max_deals_per_store]
+        results.append(StoreDeals(name, "", hits, top, len(deals), header="Online sale prices, biggest discounts first"))
+    return results
 
 
 # ---------------------------------------------------------------- scanning
@@ -215,6 +277,7 @@ class StoreDeals:
     watch_hits: list[tuple[str, str]]
     top: list[tuple[str, str]]
     total_items: int
+    header: str = ""
 
 
 def missing_stores(cfg: Config, results: list[StoreDeals]) -> list[str]:
@@ -255,11 +318,11 @@ def scan(cfg: Config, source) -> list[StoreDeals]:
         ][: cfg.max_deals_per_store]
         end = parse_date(f.get("valid_to"))
         results.append(StoreDeals(merchant, end.strftime("%a %b %-d") if end else "?", hits, top, len(deduped)))
-    return results
+    return results + scan_shops(cfg, getattr(source, "folder", None))
 
 
 def format_store(sd: StoreDeals) -> str:
-    lines = [f"Flyer valid until {sd.valid_to}, {sd.total_items} items"]
+    lines = [f"{sd.header}, {sd.total_items} on sale" if sd.header else f"Flyer valid until {sd.valid_to}, {sd.total_items} items"]
     if sd.watch_hits:
         lines.append("")
         lines.append("**On your list:**")

@@ -16,6 +16,13 @@ watchlist = []                   # optional, e.g. ["chicken", "coffee", "eggs"];
 max_deals_per_store = 12         # top deals per store in each notification
 only_watchlist = false           # true: only send items that match the watchlist
 
+# Independent shops with a Shopify web store: items priced below their
+# "compare at" price are sent as sale items. Add more blocks to add more shops.
+[[shops]]
+name = "Nosso Talho"             # butcher, 1042 Bloor St W
+url = "https://nossotalho.com"
+# collection = "wholesale"       # optional: only one collection
+
 [ntfy]
 server = "https://ntfy.sh"       # or your self-hosted server, e.g. "https://ntfy.example.com"
 topic = ""                       # set the NTFY_TOPIC secret (public repo); deals go here and you send "summary" here
