@@ -57,6 +57,16 @@ class Config:
     request_keyword: str = ""
     shops: list[dict] = field(default_factory=list)
     exclude: list[str] = field(default_factory=list)
+    watch_exclude: list[str] = field(default_factory=list)
+    max_watch_per_store: int = 20
+
+    def on_list(self, name: str) -> bool:
+        """Watchlist match at the start of a word ("egg" matches "eggs", not "veggie"),
+        unless a watch_exclude word is present ("chicken soup", "orange juice")."""
+        n = name.lower()
+        if any(x in n for x in self.watch_exclude):
+            return False
+        return any(re.search(r"\b" + re.escape(w), n) for w in self.watchlist)
 
 
 def load_config(path: Path) -> Config:
@@ -91,6 +101,8 @@ def load_config(path: Path) -> Config:
         request_keyword=listen.get("keyword", "summary").lower().strip(),
         shops=list(raw.get("shops", [])),
         exclude=[w.lower() for w in flyers.get("exclude", [])],
+        watch_exclude=[w.lower() for w in flyers.get("watch_exclude", [])],
+        max_watch_per_store=int(flyers.get("max_watch_per_store", 20)),
     )
 
 
@@ -236,9 +248,9 @@ def scan_shops(cfg: Config, fixtures: Path | None) -> list["StoreDeals"]:
             continue
         if not deals:
             continue
-        hits = [(n, p) for n, p, _ in deals if any(w in n.lower() for w in cfg.watchlist)]
+        hits = [(n, p) for n, p, _ in deals if cfg.on_list(n)][: cfg.max_watch_per_store]
         top = [] if cfg.only_watchlist else [
-            (n, p) for n, p, _ in deals if not any(w in n.lower() for w in cfg.watchlist)
+            (n, p) for n, p, _ in deals if not cfg.on_list(n)
         ][: cfg.max_deals_per_store]
         results.append(StoreDeals(name, "", hits, top, len(deals), header="Online specials, biggest discounts first"))
     return results
@@ -351,11 +363,11 @@ def scan(cfg: Config, source) -> list[StoreDeals]:
                 seen.add(key)
                 deduped.append(i)
         hits = [(item_name(i), price_text(i)) for i in deduped
-                if any(w in item_name(i).lower() for w in cfg.watchlist)]
+                if cfg.on_list(item_name(i))][: cfg.max_watch_per_store]
         top = [] if cfg.only_watchlist else [
             (item_name(i), price_text(i))
             for i in sorted(deduped, key=deal_score, reverse=True)
-            if not any(w in item_name(i).lower() for w in cfg.watchlist)
+            if not cfg.on_list(item_name(i))
         ][: cfg.max_deals_per_store]
         end = parse_date(f.get("valid_to"))
         results.append(StoreDeals(merchant, end.strftime("%a %b %-d") if end else "?", hits, top, len(deduped)))

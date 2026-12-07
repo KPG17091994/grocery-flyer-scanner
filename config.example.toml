@@ -12,7 +12,26 @@ stores = [
   "Fiesta Farms",  # independent grocer on Christie St
   "Rowe Farms",    # butcher/grocer chain, included if Flipp carries its flyer
 ]
-watchlist = []                   # optional, e.g. ["chicken", "coffee", "eggs"]; shown first
+# Your list: matched at the start of a word, so "egg" also matches "eggs". Shown first.
+watchlist = [
+  "chicken", "coffee", "egg", "oat",
+  # fruits
+  "apple", "banana", "orange", "clementine", "mandarin", "grape", "strawberr", "blueberr",
+  "raspberr", "blackberr", "cranberr", "berries", "pear", "mango", "pineapple", "melon",
+  "cantaloupe", "lemon", "lime", "avocado", "kiwi", "plum", "peach", "nectarine", "cherr",
+  "pomegranate", "fruit",
+  # vegetables
+  "potato", "sweet potato", "onion", "carrot", "broccoli", "cauliflower", "lettuce", "romaine",
+  "spinach", "kale", "cabbage", "pepper", "tomato", "cucumber", "zucchini", "squash", "celery",
+  "mushroom", "garlic", "asparagus", "green bean", "corn", "beet", "rutabaga", "turnip",
+  "brussels", "eggplant", "leek", "vegetable", "salad", "produce",
+]
+# Items that contain a list word but aren't what you mean
+watch_exclude = ["juice", "sauce", "soup", "chips", "pepperoni", "peppercorn", "eggnog", "egg roll",
+  "flavour", "flavor", "cookie", "candy", "cereal bar", "granola bar", "pie", "jam", "jelly",
+  "drink", "cocktail", "soda", "pop ", "ice cream", "yogurt", "chicken noodle", "dressing",
+  "corn flakes", "cornstarch", "cat ", "dog ", "frozen dessert", "vodka", "cider", "wine", "beer"]
+max_watch_per_store = 20
 max_deals_per_store = 12         # top deals per store in each notification
 only_watchlist = false           # true: only send items that match the watchlist
 # Flyer items containing any of these words are skipped (non-food filler in grocery flyers)
