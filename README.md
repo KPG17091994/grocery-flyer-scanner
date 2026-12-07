@@ -2,7 +2,7 @@
 
 Send **summary** to your ntfy request topic and get this week's live deals from your grocery stores on your phone, one notification per store (watchlist items first, then top deals).
 
-Flyer data comes from Flipp's public flyer API (the one behind flipp.com). Independent shops with a Shopify web store (such as Nosso Talho) are read from their public product list: anything priced below its "compare at" price counts as a sale. Add shops under `[[shops]]` in the config. Flipp doesn't document it, so it can change without notice. Python 3.11+ standard library only.
+Flyer data comes from Flipp's public flyer API (the one behind flipp.com). Independent shops with a Shopify or WooCommerce web store (such as Nosso Talho and Pavão) are read from their public product data: anything marked down counts as a sale, plus a WooCommerce shop's specials category if you name it. Add shops under `[[shops]]` in the config. Flipp doesn't document it, so it can change without notice. Python 3.11+ standard library only.
 
 ## Setup
 

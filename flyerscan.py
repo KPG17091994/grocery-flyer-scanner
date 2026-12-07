@@ -19,6 +19,7 @@ Options: --config PATH (default: config.toml next to this script)
 from __future__ import annotations
 
 import argparse
+import html
 import json
 import os
 import random
@@ -183,6 +184,40 @@ def shopify_sales(products: list[dict]) -> list[tuple[str, str, float]]:
     return sorted(deals, key=lambda d: d[2], reverse=True)
 
 
+def woo_specials(base: str, category: str = "", fixtures: Path | None = None) -> list[tuple[str, str, float]]:
+    """WooCommerce shops via the public Store API: items marked on sale, plus every
+    in-stock item in a 'specials' category (which some shops use instead of sale prices)."""
+    if fixtures:
+        p = fixtures / f"woo_{urllib.parse.urlparse(base).netloc}.json"
+        products = json.loads(p.read_text()) if p.exists() else []
+    else:
+        api = f"{base.rstrip('/')}/wp-json/wc/store/v1"
+        products = list(http_json(f"{api}/products?on_sale=true&per_page=100") or [])
+        if category:
+            cats = http_json(f"{api}/products/categories?per_page=100") or []
+            ids = [str(c["id"]) for c in cats if c.get("slug") == category]
+            if ids:
+                products += list(http_json(f"{api}/products?category={ids[0]}&per_page=100") or [])
+    deals, seen = [], set()
+    for prod in products:
+        if prod.get("id") in seen or prod.get("is_in_stock") is False:
+            continue
+        seen.add(prod.get("id"))
+        pr = prod.get("prices", {})
+        unit = 10 ** int(pr.get("currency_minor_unit", 2))
+        try:
+            price, regular = int(pr.get("price") or 0) / unit, int(pr.get("regular_price") or 0) / unit
+        except (TypeError, ValueError):
+            continue
+        name = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", prod.get("name", "")))).strip()
+        if regular > price > 0:
+            off = 1 - price / regular
+            deals.append((name, f"${price:.2f}, was ${regular:.2f} ({off:.0%} off)", off))
+        elif price > 0:
+            deals.append((name, f"${price:.2f} (weekly special)", 0.0))
+    return sorted(deals, key=lambda d: d[2], reverse=True)
+
+
 def scan_shops(cfg: Config, fixtures: Path | None) -> list["StoreDeals"]:
     results = []
     for shop in cfg.shops:
@@ -190,7 +225,10 @@ def scan_shops(cfg: Config, fixtures: Path | None) -> list["StoreDeals"]:
         if not url:
             continue
         try:
-            deals = shopify_sales(shopify_products(url, shop.get("collection", ""), fixtures=fixtures))
+            if shop.get("type", "shopify") == "woocommerce":
+                deals = woo_specials(url, shop.get("category", ""), fixtures=fixtures)
+            else:
+                deals = shopify_sales(shopify_products(url, shop.get("collection", ""), fixtures=fixtures))
         except Exception as e:
             print(f"{name}: could not read shop ({e})", file=sys.stderr)
             continue
@@ -200,7 +238,7 @@ def scan_shops(cfg: Config, fixtures: Path | None) -> list["StoreDeals"]:
         top = [] if cfg.only_watchlist else [
             (n, p) for n, p, _ in deals if not any(w in n.lower() for w in cfg.watchlist)
         ][: cfg.max_deals_per_store]
-        results.append(StoreDeals(name, "", hits, top, len(deals), header="Online sale prices, biggest discounts first"))
+        results.append(StoreDeals(name, "", hits, top, len(deals), header="Online specials, biggest discounts first"))
     return results
 
 
