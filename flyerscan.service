@@ -1,0 +1,17 @@
+# systemd user service: keeps `flyerscan.py listen` running.
+# Install:  mkdir -p ~/.config/systemd/user && cp flyerscan.service ~/.config/systemd/user/
+#           systemctl --user daemon-reload && systemctl --user enable --now flyerscan
+#           loginctl enable-linger "$USER"   # keep running when you're logged out
+[Unit]
+Description=Grocery flyer scanner (ntfy listener)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 %h/flyerscan/flyerscan.py listen
+# EnvironmentFile=%h/.config/flyerscan/env   # optional: NTFY_TOKEN=tk_...
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=default.target

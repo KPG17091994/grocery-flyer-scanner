@@ -1,0 +1,26 @@
+# flyerscan
+
+Send **summary** to your ntfy request topic and get this week's live deals from your grocery stores on your phone, one notification per store (watchlist items first, then top deals).
+
+Flyer data comes from Flipp's public flyer API (the one behind flipp.com). Flipp doesn't document it, so it can change without notice. Python 3.11+ standard library only.
+
+## Setup
+
+1. Edit `config.example.toml` (postal code, stores, optional watchlist). Store names match by substring; `python3 flyerscan.py stores` lists the exact names Flipp has for your postal code.
+2. On your phone, in the ntfy app, subscribe to your **deals topic** (`NTFY_TOPIC`). Pick hard-to-guess topic names on ntfy.sh, since anyone who knows a topic name can read or post to it.
+3. Choose where it runs:
+
+**GitHub Actions** (this repo): add repository secrets `NTFY_TOPIC`, `NTFY_REQUEST_TOPIC`, and optionally `NTFY_SERVER` (default https://ntfy.sh) and `NTFY_TOKEN`. The workflow checks every 5 minutes for a new "summary" message, so expect a reply within about 5 to 15 minutes. The Actions tab also has a "Run workflow" button for an immediate scan.
+
+**Your own always-on Linux machine**: copy the folder to `~/flyerscan`, copy `config.example.toml` to `config.toml`, then install `flyerscan.service` (instructions inside). Replies arrive within seconds.
+
+## Commands
+
+    python3 flyerscan.py stores          # list flyer merchants for your postal code
+    python3 flyerscan.py scan            # print the summary, sends nothing
+    python3 flyerscan.py scan --send     # print and push to ntfy
+    python3 flyerscan.py test-ntfy       # one test notification
+    python3 flyerscan.py listen          # always-on: answer "summary" instantly
+    python3 flyerscan.py poll            # one-shot check (used by GitHub Actions)
+
+`NTFY_SERVER`, `NTFY_TOPIC`, `NTFY_REQUEST_TOPIC` and `NTFY_TOKEN` environment variables override the config file.

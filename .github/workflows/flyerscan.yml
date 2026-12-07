@@ -1,0 +1,32 @@
+name: flyerscan
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"   # GitHub's minimum; runs often start a few minutes late
+  workflow_dispatch:          # "Run workflow" button for a manual scan
+
+concurrency:
+  group: flyerscan
+  cancel-in-progress: false
+
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Answer "summary" requests
+        env:
+          NTFY_SERVER: ${{ secrets.NTFY_SERVER }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          NTFY_REQUEST_TOPIC: ${{ secrets.NTFY_REQUEST_TOPIC }}   # optional
+          NTFY_TOKEN: ${{ secrets.NTFY_TOKEN }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            python flyerscan.py scan --send --config config.example.toml
+          else
+            python flyerscan.py poll --config config.example.toml
+          fi
