@@ -56,6 +56,7 @@ class Config:
     request_topic: str = ""
     request_keyword: str = ""
     shops: list[dict] = field(default_factory=list)
+    exclude: list[str] = field(default_factory=list)
 
 
 def load_config(path: Path) -> Config:
@@ -89,6 +90,7 @@ def load_config(path: Path) -> Config:
         request_topic=listen.get("request_topic") or ntfy.get("topic", ""),
         request_keyword=listen.get("keyword", "summary").lower().strip(),
         shops=list(raw.get("shops", [])),
+        exclude=[w.lower() for w in flyers.get("exclude", [])],
     )
 
 
@@ -340,7 +342,8 @@ def scan(cfg: Config, source) -> list[StoreDeals]:
     results = []
     for merchant, f in sorted(chosen.items()):
         # keep only items whose own dates (when given) cover right now
-        items = [i for i in source.items(f["id"]) if item_name(i) and is_current(i, now)]
+        items = [i for i in source.items(f["id"]) if item_name(i) and is_current(i, now)
+                 and not any(x in item_name(i).lower() for x in cfg.exclude)]
         seen, deduped = set(), []
         for i in items:
             key = item_name(i).lower()

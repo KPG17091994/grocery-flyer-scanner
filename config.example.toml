@@ -15,6 +15,11 @@ stores = [
 watchlist = []                   # optional, e.g. ["chicken", "coffee", "eggs"]; shown first
 max_deals_per_store = 12         # top deals per store in each notification
 only_watchlist = false           # true: only send items that match the watchlist
+# Flyer items containing any of these words are skipped (non-food filler in grocery flyers)
+exclude = ["poinsettia", "amaryllis", "wreath", "holiday arrangement", "holiday garden",
+  "deodorant", "antiperspirant", "tampon", "pads", "liners", "bathroom tissue", "paper towel",
+  "lysol", "cleaner", "detergent", "shampoo", "toothpaste", "diaper", "cat food", "dog food",
+  "vodka", "abv", "pilsner", "lager", "ale,", "6x473", "wine", "gift card"]
 
 # Independent shops with a web store. Shopify (default): items priced below their
 # "compare at" price. WooCommerce: items on sale plus the shop's specials category.
