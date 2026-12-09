@@ -11,6 +11,7 @@ stores = [
   "Farm Boy",      # Front & Bathurst
   "Fiesta Farms",  # independent grocer on Christie St
   "Rowe Farms",    # butcher/grocer chain, included if Flipp carries its flyer
+  "T&T",           # T&T Supermarket, nearest is College & Spadina (flyer is regional)
 ]
 # Your list: matched at the start of a word, so "egg" also matches "eggs". Shown first.
 watchlist = [
