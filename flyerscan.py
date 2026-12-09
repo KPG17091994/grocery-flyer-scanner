@@ -355,7 +355,7 @@ def scan(cfg: Config, source) -> list[StoreDeals]:
     for merchant, f in sorted(chosen.items()):
         # keep only items whose own dates (when given) cover right now
         items = [i for i in source.items(f["id"]) if item_name(i) and is_current(i, now)
-                 and not any(x in item_name(i).lower() for x in cfg.exclude)]
+                 and (cfg.on_list(item_name(i)) or not any(x in item_name(i).lower() for x in cfg.exclude))]
         seen, deduped = set(), []
         for i in items:
             key = item_name(i).lower()
