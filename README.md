@@ -24,3 +24,16 @@ Flyer data comes from Flipp's public flyer API (the one behind flipp.com). Indep
     python3 flyerscan.py poll            # one-shot check (used by GitHub Actions)
 
 `NTFY_SERVER`, `NTFY_TOPIC`, `NTFY_REQUEST_TOPIC` and `NTFY_TOKEN` environment variables override the config file.
+
+## Reliable 5-minute checks with cron-job.org
+
+GitHub runs frequent schedules late or not at all on small repos, so a free outside timer starts the check instead.
+
+1. **Token**: GitHub → Settings → Developer settings → Fine-grained tokens → Generate new token. Repository access: only this repo. Permissions: **Actions: Read and write**. Copy the token.
+2. **Timer**: on cron-job.org, create a cronjob:
+   - URL: `https://api.github.com/repos/KPG17091994/grocery-flyer-scanner/actions/workflows/flyerscan.yml/dispatches`
+   - Schedule: every 5 minutes
+   - Advanced → Request method: `POST`
+   - Headers: `Authorization: Bearer <your token>`, `Accept: application/vnd.github+json`, `Content-Type: application/json`, `User-Agent: flyerscan-timer`
+   - Request body: `{"ref":"main","inputs":{"mode":"poll"}}`
+3. Run it once with "Test run". A **204** response means it worked, and a new "flyerscan" run appears in the Actions tab.
