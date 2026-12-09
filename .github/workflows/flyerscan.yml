@@ -3,7 +3,13 @@ name: flyerscan
 on:
   schedule:
     - cron: "*/5 * * * *"   # GitHub's minimum; runs often start a few minutes late
-  workflow_dispatch:          # "Run workflow" button for a manual scan
+  workflow_dispatch:          # "Run workflow" button, or an outside scheduler via the API
+    inputs:
+      mode:
+        description: "scan = send deals now; poll = only answer a pending 'summary' request"
+        default: scan
+        type: choice
+        options: [scan, poll]
 
 concurrency:
   group: flyerscan
@@ -25,7 +31,7 @@ jobs:
           NTFY_REQUEST_TOPIC: ${{ secrets.NTFY_REQUEST_TOPIC }}   # optional
           NTFY_TOKEN: ${{ secrets.NTFY_TOKEN }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.mode }}" != "poll" ]; then
             python flyerscan.py scan --send --config config.example.toml
           else
             python flyerscan.py poll --config config.example.toml
